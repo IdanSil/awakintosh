@@ -1,0 +1,35 @@
+#!/bin/sh
+helper=/Library/PrivilegedHelperTools/local.awakintosh/helper.py
+case "${1:-}" in
+    -h|--help|help)
+        printf '%s\n' 'Usage: awakintosh [minutes: 1-120] | status | stop' \
+            'Default: 120 minutes. Administrator password required.' \
+            'Display sleep is allowed. Keep the closed laptop ventilated.'
+        exit 0
+        ;;
+    status|stop)
+        [ "$#" -eq 1 ] || exit 2
+        action=$1
+        ;;
+    *)
+        [ "$#" -le 1 ] || exit 2
+        minutes=${1:-120}
+        case "$minutes" in
+            [1-9]|[1-9][0-9]|1[01][0-9]|120) ;;
+            *) printf '%s\n' 'Use a whole number of minutes (1-120), without leading zeros.' >&2; exit 2 ;;
+        esac
+        action=run
+        ;;
+esac
+if [ "$(/usr/bin/uname -s)" != Darwin ]; then
+    printf '%s\n' 'Awakintosh supports macOS only.' >&2
+    exit 1
+fi
+if [ ! -f "$helper" ]; then
+    printf '%s\n' 'Awakintosh needs setup: run ./scripts/install.sh from the project checkout.' >&2
+    exit 1
+fi
+if [ "$action" = run ]; then
+    exec /usr/bin/sudo /usr/bin/python3 -I "$helper" run "$minutes"
+fi
+exec /usr/bin/sudo /usr/bin/python3 -I "$helper" "$action"

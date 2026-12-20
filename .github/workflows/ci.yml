@@ -1,0 +1,35 @@
+name: macOS checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: macos-15-intel
+            python-version: "3.9"
+          - os: macos-latest
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Unit and CLI tests (no sudo or power changes)
+        run: python -m unittest discover -s tests -v
+      - name: Shell syntax
+        run: |
+          for script in bin/awakintosh scripts/*.sh; do
+            /bin/sh -n "$script"
+          done
+      - name: Validate launchd configuration
+        run: /usr/bin/plutil -lint launchd/local.awakintosh.watchdog.plist
+      - name: Compile Python sources
+        run: python -m compileall -q src tests
